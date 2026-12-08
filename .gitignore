@@ -1,0 +1,9 @@
+node_modules/
+data/
+logs/
+plugins/.removed/
+# local configs and launchers (contain QQ numbers / paths)
+config.json
+config.*.json
+!config.example.json
+start-*.cmd

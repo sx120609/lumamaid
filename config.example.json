@@ -1,0 +1,15 @@
+{
+    "ws": "ws://127.0.0.1:3001/",
+    "accessToken": "",
+    "snowlumaConfigDir": "../SnowLuma/config",
+    "prefixes": [",", "，"],
+    "owners": [],
+    "sudo": [],
+    "selfIsOwner": true,
+    "deleteCommand": true,
+    "pluginDirs": ["plugins"],
+    "disabledPlugins": [],
+    "unsafe": false,
+    "reMax": 10,
+    "logLevel": "info"
+}

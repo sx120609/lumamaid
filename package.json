@@ -1,0 +1,19 @@
+{
+  "name": "lumamaid",
+  "version": "0.2.0",
+  "private": true,
+  "description": "PagerMaid-style command userbot for QQ, running on SnowLuma (OneBot v11)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sx120609/lumamaid.git"
+  },
+  "keywords": ["qq", "onebot", "userbot", "pagermaid", "snowluma"],
+  "type": "module",
+  "main": "src/main.mjs",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node src/main.mjs",
+    "test": "node --test"
+  }
+}
