@@ -78,7 +78,7 @@
 | autoreact | `tt add @人 [表情…]`：关注某人，他在任何群发言都自动贴表情。表情直接从 QQ 表情面板点、打 👍、或写 `赞` `doge` `比心` `random`，不用记 ID · `-g 群号` 只在某些群 · `-p 50` 概率 · `tt list/del/pause` · `tt ids` 看可用名字 |
 | autorepeat | `autorepeat on 3`：3 个人发同样的话就跟着复读 |
 | bili | `bili BV号/链接` 视频信息 · `bili auto on` 自动解析别人发的 B 站链接 / b23 短链 / 分享卡片 |
-| daily | `hot [weibo/zhihu/bili/douyin/toutiao/baidu]` · `history` · `epic` · `rate` · `kfc` · `joke` · `answer`（数据来自 [60s API](https://github.com/vikiboss/60s)） |
+| daily | `hot [weibo/zhihu/bili/douyin/toutiao/baidu]` · `history` · `epic` · `rate` · `kfc` · `joke` · `answer`（优先直连各平台公开接口，失败再用 [60s API](https://github.com/vikiboss/60s)） |
 | forward | `fwd 群号` 转发被回复的消息 · `shift set 目标` 自动转发本会话 · `autodel 60` 自己的消息定时撤回 |
 | fun | `rng` `coin` `dice 2d6` `choose` `8ball` `rev` `widen` `flip` `mock` `cowsay` `tuxsay` `aaa` `owo` |
 | games | `roulette` 俄罗斯轮盘 · `jyan` 禁言抽奖（需要管理员权限才真的禁言） |
