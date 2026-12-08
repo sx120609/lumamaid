@@ -122,6 +122,18 @@ test('all plugins load without errors', async () => {
         assert.ok(app.plugins.find(name), `missing command ${name}`);
     }
     assert.equal(app.plugins.find('sh'), null, 'sh must not exist unless unsafe');
+    // Two plugins claiming the same name/alias silently shadows one of them.
+    const owner = new Map();
+    const clashes = [];
+    for (const plugin of app.plugins.plugins.values()) {
+        for (const cmd of plugin.commands ?? []) {
+            for (const key of [cmd.name, ...(cmd.aliases ?? [])].map((k) => k.toLowerCase())) {
+                if (owner.has(key) && owner.get(key) !== plugin.name) clashes.push(`${key}: ${owner.get(key)} / ${plugin.name}`);
+                owner.set(key, plugin.name);
+            }
+        }
+    }
+    assert.deepEqual(clashes, []);
     app.stop();
 });
 
@@ -331,6 +343,66 @@ test('zuan @s the target where {name} goes, and custom lines are added', async (
     await app.handle(groupMsg(SELF, [{ type: 'at', data: { qq: '654321' } }, { type: 'text', data: { text: ' ,zuan' } }]));
     const msg = bot.of('send_group_msg')[0].params.message;
     assert.ok(msg.some((s) => s.type === 'at' && s.data.qq === '654321'));
+    app.stop();
+});
+
+test('groupmgr: todo, notice, essence list/del, react', async () => {
+    const { app, bot } = await makeApp();
+    bot.messages.set(77, { message_id: 77, sender: { user_id: STRANGER }, message: [{ type: 'text', data: { text: '周五交作业' } }] });
+    const quote = (text) => [{ type: 'reply', data: { id: '77' } }, { type: 'text', data: { text } }];
+
+    await app.handle(groupMsg(SELF, quote(',todo')));
+    assert.deepEqual(bot.of('set_group_todo')[0].params, { group_id: GROUP, message_id: 77 });
+
+    bot.handlers.get_group_todo_list = () => [
+        { message_id: 1, text: '旧的', create_time: 100 },
+        { message_id: 2, text: '新的', create_time: 200 },
+    ];
+    await app.handle(groupMsg(SELF, ',todo done'));
+    assert.equal(bot.of('complete_group_todo')[0].params.message_id, 2, 'defaults to the newest todo');
+    await app.handle(groupMsg(SELF, ',待办 cancel 2'));
+    assert.equal(bot.of('cancel_group_todo')[0].params.message_id, 1);
+
+    await app.handle(groupMsg(SELF, ',notice 明天开会\n带电脑 -pin -new'));
+    const n = bot.of('_send_group_notice')[0].params;
+    assert.equal(n.content, '明天开会\n带电脑');
+    assert.equal(n.pinned, 1);
+    assert.equal(n.send_to_new_members, true);
+
+    bot.handlers.get_essence_msg_list = () => [
+        { message_id: 11, sender_nick: 'a', operator_nick: 'x', operator_time: 100, sender_time: 90, content: [{ type: 'text', data: { text: 'old' } }] },
+        { message_id: 12, sender_nick: 'b', operator_nick: 'x', operator_time: 200, sender_time: 190, content: [{ type: 'text', data: { text: 'new' } }] },
+    ];
+    bot.calls = [];
+    await app.handle(groupMsg(SELF, ',essence list'));
+    assert.match(bot.of('send_group_msg')[0].params.message[0].data.text, /1\. b: new/);
+    await app.handle(groupMsg(SELF, ',精华 del 2'));
+    assert.equal(bot.of('delete_essence_msg')[0].params.message_id, 11);
+
+    await app.handle(groupMsg(SELF, quote(',react 76 66')));
+    assert.deepEqual(bot.of('set_msg_emoji_like').map((c) => c.params.emoji_id), ['76', '66']);
+    app.stop();
+});
+
+test('autoreact: follow someone, react to them in every group, then unfollow', async () => {
+    const { app, bot } = await makeApp();
+    await app.handle(groupMsg(SELF, `,autoreact add ${STRANGER} 66 128077`));
+    assert.deepEqual(app.storeFor('autoreact').get('rules')[STRANGER].emojis, ['66', '128077']);
+
+    bot.calls = [];
+    const hello = groupMsg(STRANGER, 'hello', { group_id: 7777 });
+    await app.handle(hello);
+    const likes = bot.of('set_msg_emoji_like');
+    assert.deepEqual(likes.map((c) => c.params.emoji_id), ['66', '128077']);
+    assert.equal(likes[0].params.message_id, hello.message_id);
+
+    bot.calls = [];
+    await app.handle(groupMsg(SUDO, 'not followed'));
+    assert.equal(bot.of('set_msg_emoji_like').length, 0);
+
+    await app.handle(groupMsg(SELF, ',贴贴 del 1'));
+    await app.handle(groupMsg(STRANGER, 'again', { group_id: 8888 }));
+    assert.equal(bot.of('set_msg_emoji_like').length, 0);
     app.stop();
 });
 

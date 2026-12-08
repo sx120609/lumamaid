@@ -192,11 +192,38 @@ export default {
         },
         {
             name: 'essence',
-            aliases: ['pin', '精华'],
-            usage: '(回复一条消息) [off]',
-            description: '设为/取消精华消息（对应 PagerMaid 的 pin）',
+            aliases: ['pin', '精华', 'jh'],
+            usage: '(回复一条消息) [off]  |  list [条数]  |  del <序号>  |  random',
+            description: '设为/取消精华（对应 PagerMaid 的 pin）；list 看精华列表，random 随机翻一条',
             scope: 'group',
             run: async (ctx) => {
+                const sub = ctx.args[0];
+                if (['list', 'ls', 'del', 'rm', 'random', 'rand'].includes(sub)) {
+                    const list = (await ctx.call('get_essence_msg_list', { group_id: ctx.groupId })) ?? [];
+                    if (!list.length) return ctx.edit('本群还没有精华消息', { ttl: 20 });
+                    // Newest first, so "序号" matches what ,essence list shows.
+                    list.sort((a, b) => b.operator_time - a.operator_time);
+                    if (sub === 'list' || sub === 'ls') {
+                        const n = Math.max(1, Math.min(Number(ctx.args[1]) || 10, 30));
+                        const lines = list.slice(0, n).map(
+                            (e, i) =>
+                                `${i + 1}. ${e.sender_nick}: ${preview(e.content, 30)}  (${new Date(e.operator_time * 1000).toLocaleDateString('zh-CN')} ${e.operator_nick} 设)`,
+                        );
+                        return ctx.edit(`📌 本群精华 ${list.length} 条\n${lines.join('\n')}`, { ttl: 120 });
+                    }
+                    if (sub === 'random' || sub === 'rand') {
+                        const e = list[Math.floor(Math.random() * list.length)];
+                        const body = (e.content ?? []).filter((s) => s.type !== 'reply');
+                        return ctx.edit([
+                            ...body.map((s) => (s.type === 'image' ? { type: 'image', data: { file: s.data.url || s.data.file } } : s)),
+                            { type: 'text', data: { text: `\n—— ${e.sender_nick}，${new Date(e.sender_time * 1000).toLocaleDateString('zh-CN')}` } },
+                        ]);
+                    }
+                    const e = list[Number(ctx.args[1]) - 1];
+                    if (!e) ctx.usage('序号见 ,essence list');
+                    await act(ctx, '移除精华', () => ctx.call('delete_essence_msg', { message_id: e.message_id }));
+                    return ctx.edit(`已移除精华: ${preview(e.content, 30)}`, { ttl: 20 });
+                }
                 const msg = await ctx.replied();
                 if (!msg) ctx.usage('请回复一条消息');
                 const off = ctx.args.includes('off');

@@ -8,7 +8,7 @@
 - **PagerMaid 式输出**：自己发的命令会被撤回并替换成结果（QQ 不能编辑消息，所以是"撤回 + 重发"）
 - **自动读取 token**：指向 SnowLuma 的 `config` 目录即可，不用复制密钥
 - **多账号**：一个配置文件一个进程，数据与日志按实例隔离
-- **27 个插件、220 多个命令名（含别名）**，见下文
+- **29 个插件、250 多个命令名（含别名）**，见下文
 
 > [!WARNING]
 > 这是第三方自动化工具，与腾讯 / QQ、SnowLuma、PagerMaid 均无关联。把它挂在个人 QQ 上存在被风控或封号的风险，请自行评估。SnowLuma 不包含在本仓库中，其使用受它自己的许可证约束。
@@ -63,7 +63,7 @@
 | --- | --- |
 | system | `help` `ping` `status` `reload` `apt`（list/show/enable/disable/remove）`alias` `public` `restart` `sendlog` `sudo` `owner` |
 | message | `re [次数]` 复读 · `del` · `prune` · `selfprune`/`dme [N]` · `yourprune @人 [N]` · `id` · `ghost` 自动已读 · `deny @人` 自动撤回某人消息 |
-| admin | `ban @人 [10m/2h/1d]` · `unban` · `kick [block]` · `sb`（撤回近期消息+踢出+拉黑）· `muteall` · `banlist` · `title` · `card` · `admin` · `essence`（精华，对应 pin） |
+| admin | `ban @人 [10m/2h/1d]` · `unban` · `kick [block]` · `sb`（撤回近期消息+踢出+拉黑）· `muteall` · `banlist` · `title` · `card` · `admin` · `essence`（回复设精华，对应 pin；`essence list` / `del 序号` / `random`） |
 | account | `profile` · `stats` · `like` · `poke` |
 | dev | `sh`（PowerShell / sh）· `eval`（JS）——需要 `"unsafe": true`，且仅 owner |
 
@@ -73,6 +73,7 @@
 | --- | --- |
 | afk | `afk [原因]`：离开时自动回复私聊和 @，自己一说话就结束 |
 | antirecall | `antirecall on [-g]` 防撤回 · `recalled` 查看最近被撤回的消息 · `antirecall notify 目标` 实时转发 |
+| autoreact | `autoreact add @人 [表情ID… | random] [-g 群号] [-p 50]`：关注某人，他在任何群发言都自动贴表情 · `autoreact list/del/pause` · `autoreact ids` 常用表情 ID |
 | autorepeat | `autorepeat on 3`：3 个人发同样的话就跟着复读 |
 | bili | `bili BV号/链接` 视频信息 · `bili auto on` 自动解析别人发的 B 站链接 / b23 短链 / 分享卡片 |
 | daily | `hot [weibo/zhihu/bili/douyin/toutiao/baidu]` · `history` · `epic` · `rate` · `kfc` · `joke` · `answer`（数据来自 [60s API](https://github.com/vikiboss/60s)） |
@@ -80,6 +81,7 @@
 | fun | `rng` `coin` `dice 2d6` `choose` `8ball` `rev` `widen` `flip` `mock` `cowsay` `tuxsay` `aaa` `owo` |
 | games | `roulette` 俄罗斯轮盘 · `jyan` 禁言抽奖（需要管理员权限才真的禁言） |
 | group-fun | `lottery` 抽奖 · `1a2b` 猜数字 · `rank` 发言排行 · `jrrp` 今日人品 · `atadmins` · `who` |
+| groupmgr | `todo`（回复设群待办）· `todo list/done/cancel [序号]` · `notice 内容 [-pin -new -confirm -popup]` 发群公告 · `notice list/del` · `sign [all | auto on]` 群打卡 · `gname` 群名 · `gremark` 群备注 · `ginfo` 群信息 · `honor` 龙王/群荣誉 · `react [表情ID…]` 给被回复的消息贴表情 |
 | keyword | `keyword add [-g] [-e\|-r] 关键词 回复`，回复里可用 `{at}` `{name}` `{qq}` |
 | moyu | `moyu` 摸鱼日历 · `countdown` 倒数日 |
 | music | `music 歌名` 发网易云音乐卡片 · `music -l 关键词` |
