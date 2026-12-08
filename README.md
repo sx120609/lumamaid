@@ -8,7 +8,7 @@
 - **PagerMaid 式输出**：自己发的命令会被撤回并替换成结果（QQ 不能编辑消息，所以是"撤回 + 重发"）
 - **自动读取 token**：指向 SnowLuma 的 `config` 目录即可，不用复制密钥
 - **多账号**：一个配置文件一个进程，数据与日志按实例隔离
-- **26 个插件、220 多个命令名（含别名）**，见下文
+- **27 个插件、220 多个命令名（含别名）**，见下文
 
 > [!WARNING]
 > 这是第三方自动化工具，与腾讯 / QQ、SnowLuma、PagerMaid 均无关联。把它挂在个人 QQ 上存在被风控或封号的风险，请自行评估。SnowLuma 不包含在本仓库中，其使用受它自己的许可证约束。
@@ -92,6 +92,7 @@
 | tools | `calc` `base64` `morse` `bin` `hash` `url` `uuid` `ts` `time` `qr` `len` |
 | web | `hitokoto` `weather` `ip` `tr` `ocr`（QQ 自带）`tts`（QQ 群 AI 语音）`news` `bing` `httpcat` `github` `npm` `pypi` |
 | welcome | `welcome set 欢迎 {at} 来到 {group}` · `welcome bye ...` |
+| zuan | `zuan [@人]` 祖安语录（文明嘴臭，不带脏字）· `kua [@人]` 彩虹屁 · `zuan add 语录` 自定义 |
 
 不想要的插件：`,apt disable 名字`，或写进配置的 `disabledPlugins`。
 

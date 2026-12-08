@@ -19,15 +19,19 @@ export default definePlugin({
             usage: '<歌名 [歌手]>  |  -l <关键词> 列出 5 首  |  -n <序号> <关键词>',
             description: '搜网易云并发送音乐卡片',
             run: async (ctx) => {
+                // Flags may appear anywhere: "-l 晴天", "晴天 -l", "-n 2 晴天", "晴天 -n 2".
                 const args = [...ctx.args];
                 let list = false;
                 let index = 0;
-                if (args[0] === '-l') {
+                const l = args.indexOf('-l');
+                if (l >= 0) {
                     list = true;
-                    args.shift();
-                } else if (args[0] === '-n') {
-                    args.shift();
-                    index = Math.max(0, (Number(args.shift()) || 1) - 1);
+                    args.splice(l, 1);
+                }
+                const n = args.indexOf('-n');
+                if (n >= 0) {
+                    index = Math.max(0, (Number(args[n + 1]) || 1) - 1);
+                    args.splice(n, /^\d+$/.test(args[n + 1] ?? '') ? 2 : 1);
                 }
                 const keyword = args.join(' ');
                 if (!keyword) ctx.usage();

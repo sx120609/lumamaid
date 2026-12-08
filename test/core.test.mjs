@@ -318,6 +318,22 @@ test('rss parser reads RSS and Atom; bili finds video ids', async () => {
     assert.equal(await findVideoId('nothing here'), null);
 });
 
+test('zuan @s the target where {name} goes, and custom lines are added', async () => {
+    const { render } = await import('../plugins/zuan.mjs');
+    assert.deepEqual(render('{name}，你好菜，{name}', { uid: 5, name: '小明' }, 'x'), [
+        { type: 'at', data: { qq: '5' } },
+        { type: 'text', data: { text: '，你好菜，小明' } },
+    ]);
+    assert.deepEqual(render('劝{name}少说话', null, '某些人'), [{ type: 'text', data: { text: '劝某些人少说话' } }]);
+    const { app, bot } = await makeApp();
+    await app.handle(groupMsg(SELF, ',zuan add 测试语录'));
+    bot.calls = [];
+    await app.handle(groupMsg(SELF, [{ type: 'at', data: { qq: '654321' } }, { type: 'text', data: { text: ' ,zuan' } }]));
+    const msg = bot.of('send_group_msg')[0].params.message;
+    assert.ok(msg.some((s) => s.type === 'at' && s.data.qq === '654321'));
+    app.stop();
+});
+
 test('fun and tools commands produce output', async () => {
     const { app, bot } = await makeApp();
     for (const cmd of [',calc 1+1', ',flip hello', ',dice 2d6', ',base64 hi', ',morse sos', ',bin 0xff', ',cowsay hi', ',help', ',help ban']) {
