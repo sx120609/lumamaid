@@ -1,6 +1,7 @@
 // Everything a user plugin may import:  import { definePlugin, seg, fetchJson } from '../src/api.mjs';
 export { seg, toSegments, plainText, preview, parseDuration, formatDuration, splitArgs } from './message.mjs';
 export { UsageError } from './context.mjs';
+export { parseEmojis, emojiLabel, FACE_NAMES } from './emoji.mjs';
 
 /** Identity helper so editors can see the plugin shape; plugins may also export a plain object. */
 export function definePlugin(plugin) {

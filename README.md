@@ -49,9 +49,11 @@
 | --- | --- | --- |
 | owner | 本账号自己发的消息（`selfIsOwner`）+ `owners` 列表 | 全部命令 |
 | sudo | `sudo` 列表 | 标为 sudo 的命令（大多数） |
-| everyone | 其他人 | 只有标为 everyone 的命令（`vote`、`1a2b`、`roulette`…），且只在用 `,public on` 开放的会话里 |
+| everyone | 其他人 | 只在用 `,public on` 开放的会话里，只能用公开命令：查询和小游戏（`help` `calc` `kfc` `moyu` `music` `weather` `jrrp` `1a2b` `vote` `roulette`…），同一人同一命令 3 秒一次 |
 
 在 QQ 里用 `,sudo add @某人`、`,owner add QQ号` 管理名单（存在 `data/_core.json`）。sudo 用户的命令会以引用回复的方式输出，不会撤回他们的消息。
+
+会原样复述别人输入的命令（`rev` `flip` `cowsay` `tr` `tts`…）默认不公开，免得别人借你的号说话。用 `,public cmd` 看公开了哪些，`,public cmd add/del 命令` 增减（owner 级命令永远不公开）。插件里写 `permission: 'everyone'` 让命令默认公开，`cooldown: 0` 取消冷却。
 
 ## 命令
 
@@ -73,7 +75,7 @@
 | --- | --- |
 | afk | `afk [原因]`：离开时自动回复私聊和 @，自己一说话就结束 |
 | antirecall | `antirecall on [-g]` 防撤回 · `recalled` 查看最近被撤回的消息 · `antirecall notify 目标` 实时转发 |
-| autoreact | `autoreact add @人 [表情ID… | random] [-g 群号] [-p 50]`：关注某人，他在任何群发言都自动贴表情 · `autoreact list/del/pause` · `autoreact ids` 常用表情 ID |
+| autoreact | `tt add @人 [表情…]`：关注某人，他在任何群发言都自动贴表情。表情直接从 QQ 表情面板点、打 👍、或写 `赞` `doge` `比心` `random`，不用记 ID · `-g 群号` 只在某些群 · `-p 50` 概率 · `tt list/del/pause` · `tt ids` 看可用名字 |
 | autorepeat | `autorepeat on 3`：3 个人发同样的话就跟着复读 |
 | bili | `bili BV号/链接` 视频信息 · `bili auto on` 自动解析别人发的 B 站链接 / b23 短链 / 分享卡片 |
 | daily | `hot [weibo/zhihu/bili/douyin/toutiao/baidu]` · `history` · `epic` · `rate` · `kfc` · `joke` · `answer`（数据来自 [60s API](https://github.com/vikiboss/60s)） |
@@ -81,7 +83,7 @@
 | fun | `rng` `coin` `dice 2d6` `choose` `8ball` `rev` `widen` `flip` `mock` `cowsay` `tuxsay` `aaa` `owo` |
 | games | `roulette` 俄罗斯轮盘 · `jyan` 禁言抽奖（需要管理员权限才真的禁言） |
 | group-fun | `lottery` 抽奖 · `1a2b` 猜数字 · `rank` 发言排行 · `jrrp` 今日人品 · `atadmins` · `who` |
-| groupmgr | `todo`（回复设群待办）· `todo list/done/cancel [序号]` · `notice 内容 [-pin -new -confirm -popup]` 发群公告 · `notice list/del` · `sign [all | auto on]` 群打卡 · `gname` 群名 · `gremark` 群备注 · `ginfo` 群信息 · `honor` 龙王/群荣誉 · `react [表情ID…]` 给被回复的消息贴表情 |
+| groupmgr | `todo`（回复设群待办）· `todo list/done/cancel [序号]` · `notice 内容 [-pin -new -confirm -popup]` 发群公告 · `notice list/del` · `sign [all / auto on]` 群打卡 · `gname` 群名 · `gremark` 群备注 · `ginfo` 群信息 · `honor` 龙王/群荣誉 · `react 👍 吃瓜` 给被回复的消息贴表情 |
 | keyword | `keyword add [-g] [-e\|-r] 关键词 回复`，回复里可用 `{at}` `{name}` `{qq}` |
 | moyu | `moyu` 摸鱼日历 · `countdown` 倒数日 |
 | music | `music 歌名` 发网易云音乐卡片 · `music -l 关键词` |

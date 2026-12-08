@@ -109,6 +109,7 @@ export default definePlugin({
     commands: [
         {
             name: 'calc',
+            permission: 'everyone',
             aliases: ['算', '='],
             usage: '<表达式>，支持 + - * / % ^ ! ( ) sqrt sin log ln pi e',
             description: '计算器',
@@ -147,6 +148,7 @@ export default definePlugin({
         },
         {
             name: 'bin',
+            permission: 'everyone',
             aliases: ['radix', 'hex'],
             usage: '<数字>，可带 0x / 0b / 0o 前缀',
             description: '进制转换',
@@ -159,6 +161,7 @@ export default definePlugin({
         },
         {
             name: 'hash',
+            permission: 'everyone',
             usage: '[md5|sha1|sha256|sha512] <文字>',
             description: '计算哈希',
             run: (ctx) => {
@@ -181,11 +184,13 @@ export default definePlugin({
         },
         {
             name: 'uuid',
+            permission: 'everyone',
             description: '生成 UUID v4',
             run: (ctx) => ctx.edit(crypto.randomUUID()),
         },
         {
             name: 'ts',
+            permission: 'everyone',
             aliases: ['timestamp'],
             usage: '[时间戳 | 日期]',
             description: '时间戳与日期互转（默认显示现在）',
@@ -203,6 +208,7 @@ export default definePlugin({
         },
         {
             name: 'time',
+            permission: 'everyone',
             usage: '[城市/时区，如 东京 或 America/New_York]',
             description: '世界时间',
             run: (ctx) => {
@@ -232,6 +238,7 @@ export default definePlugin({
         },
         {
             name: 'len',
+            permission: 'everyone',
             aliases: ['count'],
             usage: '<文字> 或回复',
             description: '统计字数',

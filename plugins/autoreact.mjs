@@ -1,13 +1,14 @@
 // 自动贴表情: 关注某人后，他在任何群（或指定的群）发言，都会自动给那条消息贴表情回应。
-// 表情 ID 是 QQ 的表情编号，如 76=赞 66=爱心 63=玫瑰 179=doge；写 random 则每次随机。
+// 表情可以直接从 QQ 表情面板点、打 emoji（👍）、写名字（赞 / doge），也可以写 ID；random 每次随机。
 import { definePlugin } from '../src/api.mjs';
+import { EMOJI_HELP, FACE_NAMES, emojiLabel, parseEmojis } from '../src/emoji.mjs';
 
-const POOL = ['76', '66', '63', '124', '144', '179', '201', '318', '319', '320', '4', '14', '21', '49'];
+const POOL = [...new Set(Object.values(FACE_NAMES))];
 const COOLDOWN_MS = 2000;
 const last = new Map(); // `${group}:${user}` -> time
 
-function parseOpts(args) {
-    const emojis = [];
+function parseOpts(args, segments) {
+    const words = [];
     const groups = [];
     let chance = 100;
     for (let i = 0; i < args.length; i++) {
@@ -18,18 +19,17 @@ function parseOpts(args) {
             groups.push('here');
         } else if (a === '-p' && /^\d+$/.test(args[i + 1] ?? '')) {
             chance = Math.max(1, Math.min(100, Number(args[++i])));
-        } else if (a === 'random' || a === '随机') {
-            emojis.push('random');
-        } else if (/^\d+$/.test(a)) {
-            emojis.push(a);
+        } else {
+            words.push(a);
         }
     }
+    const emojis = parseEmojis(segments, words);
     return { emojis: emojis.length ? emojis.slice(0, 5) : ['76'], groups, chance };
 }
 
 function describe(uid, r) {
     const where = r.groups?.length ? `群 ${r.groups.join(',')}` : '所有群';
-    return `${r.name ? `${r.name} ` : ''}(${uid}) → ${r.emojis.join(' ')} · ${where}${r.chance < 100 ? ` · ${r.chance}%` : ''}`;
+    return `${r.name ? `${r.name} ` : ''}(${uid}) → ${r.emojis.map(emojiLabel).join(' ')} · ${where}${r.chance < 100 ? ` · ${r.chance}%` : ''}`;
 }
 
 export default definePlugin({
@@ -40,7 +40,8 @@ export default definePlugin({
             name: 'autoreact',
             aliases: ['tt', '贴贴', '自动贴', '点表情'],
             usage: [
-                'add <@某人|回复|QQ> [表情ID... | random] [-g 群号...] [-here] [-p 概率%]',
+                'add <@某人|回复|QQ> [表情...] [-g 群号...] [-here] [-p 概率%]',
+                '表情: 从 QQ 表情面板点 / 打 👍 / 写 赞 doge 比心 / random，不写默认点赞',
                 'del <QQ|序号>  |  list  |  pause  |  resume  |  ids',
             ].join('\n'),
             description: '关注某人：他在所有群（或指定群）发的每条消息都自动贴表情',
@@ -52,7 +53,7 @@ export default definePlugin({
                     if (ctx.mentions.length || ctx.repliedId != null) uid = await ctx.target();
                     if (!uid && /^\d{5,12}$/.test(ctx.args[1] ?? '')) uid = Number(ctx.args.splice(1, 1)[0]);
                     if (!uid) ctx.usage('要指定一个人：@他、回复他的消息，或写 QQ 号');
-                    const opts = parseOpts(ctx.args.slice(1));
+                    const opts = parseOpts(ctx.args.slice(1), ctx.segments);
                     opts.groups = opts.groups.map((g) => (g === 'here' ? ctx.groupId : g)).filter(Boolean);
                     let name = '';
                     if (ctx.isGroup) {
@@ -79,10 +80,7 @@ export default definePlugin({
                     return ctx.edit(sub === 'pause' ? '⏸ 自动贴表情已暂停' : '▶ 自动贴表情已恢复', { ttl: 10 });
                 }
                 if (sub === 'ids') {
-                    return ctx.edit(
-                        '常用表情 ID: 76 赞 · 66 爱心 · 63 玫瑰 · 124 OK · 144 喝彩 · 179 doge · 201 点赞 · 318 崇拜 · 319 比心 · 320 庆祝 · 4 得意 · 14 微笑 · 21 可爱 · 49 拥抱\nEmoji 也可用 Unicode 码点，如 128077=👍 10084=❤ 128514=😂',
-                        { ttl: 60 },
-                    );
+                    return ctx.edit(EMOJI_HELP, { ttl: 60 });
                 }
                 const entries = Object.entries(rules);
                 if (!entries.length) return ctx.edit('还没有关注任何人，用 ,autoreact add @某人 [表情ID]', { ttl: 20 });

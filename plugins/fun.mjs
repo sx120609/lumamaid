@@ -51,6 +51,7 @@ export default definePlugin({
     commands: [
         {
             name: 'rng',
+            permission: 'everyone',
             aliases: ['random'],
             usage: '[最小] [最大]  (默认 1 100)',
             description: '随机整数',
@@ -64,12 +65,14 @@ export default definePlugin({
         },
         {
             name: 'coin',
+            permission: 'everyone',
             aliases: ['硬币'],
             description: '抛硬币',
             run: (ctx) => ctx.edit(Math.random() < 0.5 ? '🪙 正面' : '🪙 反面'),
         },
         {
             name: 'dice',
+            permission: 'everyone',
             aliases: ['roll'],
             usage: '[NdM，如 2d6，默认 1d6]',
             description: '掷骰子',
@@ -97,6 +100,7 @@ export default definePlugin({
         },
         {
             name: '8ball',
+            permission: 'everyone',
             aliases: ['ask', '问'],
             usage: '<问题>',
             description: '魔法 8 号球',

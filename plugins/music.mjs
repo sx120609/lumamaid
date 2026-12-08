@@ -15,6 +15,7 @@ export default definePlugin({
     commands: [
         {
             name: 'music',
+            permission: 'everyone',
             aliases: ['点歌', 'song', 'nem'],
             usage: '<歌名 [歌手]>  |  -l <关键词> 列出 5 首  |  -n <序号> <关键词>',
             description: '搜网易云并发送音乐卡片',

@@ -44,6 +44,7 @@ export default definePlugin({
     commands: [
         {
             name: 'hot',
+            permission: 'everyone',
             aliases: ['热搜', '热榜'],
             usage: '[weibo|zhihu|bili|douyin|toutiao|baidu] [条数=10]',
             description: '各平台热榜，默认微博',
@@ -61,6 +62,7 @@ export default definePlugin({
         },
         {
             name: 'history',
+            permission: 'everyone',
             aliases: ['历史上的今天', 'today'],
             description: '历史上的今天',
             run: async (ctx) => {
@@ -71,6 +73,7 @@ export default definePlugin({
         },
         {
             name: 'epic',
+            permission: 'everyone',
             aliases: ['喜加一'],
             description: 'Epic 本周免费游戏',
             run: async (ctx) => {
@@ -86,6 +89,7 @@ export default definePlugin({
         },
         {
             name: 'rate',
+            permission: 'everyone',
             aliases: ['汇率'],
             usage: '[基准币种=CNY] [目标币种...]',
             description: '汇率',
@@ -104,6 +108,7 @@ export default definePlugin({
         },
         {
             name: 'kfc',
+            permission: 'everyone',
             aliases: ['v50', '疯狂星期四'],
             description: '疯狂星期四文案',
             run: async (ctx) => {
@@ -114,6 +119,7 @@ export default definePlugin({
         },
         {
             name: 'joke',
+            permission: 'everyone',
             aliases: ['段子', 'duanzi'],
             description: '随机段子 / 冷笑话',
             run: async (ctx) => {
@@ -125,6 +131,7 @@ export default definePlugin({
         },
         {
             name: 'answer',
+            permission: 'everyone',
             aliases: ['答案之书'],
             usage: '[问题]',
             description: '答案之书',

@@ -24,6 +24,7 @@ export default definePlugin({
     commands: [
         {
             name: 'hitokoto',
+            permission: 'everyone',
             aliases: ['yiyan', '一言'],
             description: '随机一言（v1.hitokoto.cn）',
             run: async (ctx) => {
@@ -34,6 +35,7 @@ export default definePlugin({
         },
         {
             name: 'weather',
+            permission: 'everyone',
             aliases: ['天气', 'tq'],
             usage: '<城市>',
             description: '天气（wttr.in）',
@@ -139,6 +141,7 @@ export default definePlugin({
         },
         {
             name: 'news',
+            permission: 'everyone',
             aliases: ['60s', '新闻'],
             description: '每天 60 秒读懂世界（60s.viki.moe）',
             run: async (ctx) => {
@@ -150,6 +153,7 @@ export default definePlugin({
         },
         {
             name: 'bing',
+            permission: 'everyone',
             aliases: ['bingwall'],
             description: '今日必应壁纸（cn.bing.com）',
             run: async (ctx) => {
@@ -161,6 +165,7 @@ export default definePlugin({
         },
         {
             name: 'httpcat',
+            permission: 'everyone',
             usage: '<HTTP 状态码>',
             description: 'HTTP 状态码猫图（http.cat）',
             run: (ctx) => {
@@ -171,6 +176,7 @@ export default definePlugin({
         },
         {
             name: 'github',
+            permission: 'everyone',
             aliases: ['gh'],
             usage: '<用户> 或 <用户/仓库>',
             description: 'GitHub 仓库/用户信息（api.github.com）',
@@ -193,6 +199,7 @@ export default definePlugin({
         },
         {
             name: 'npm',
+            permission: 'everyone',
             usage: '<包名>',
             description: 'npm 包信息（registry.npmjs.org）',
             run: async (ctx) => {
@@ -203,6 +210,7 @@ export default definePlugin({
         },
         {
             name: 'pypi',
+            permission: 'everyone',
             usage: '<包名>',
             description: 'PyPI 包信息（pypi.org）',
             run: async (ctx) => {

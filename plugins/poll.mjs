@@ -50,6 +50,7 @@ export default definePlugin({
         },
         {
             name: 'vote',
+            cooldown: 0, // people change their vote right away
             aliases: ['投'],
             usage: '<序号>',
             description: '给当前投票投票（可改票）',

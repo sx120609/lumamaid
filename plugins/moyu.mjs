@@ -53,6 +53,7 @@ export default definePlugin({
     commands: [
         {
             name: 'moyu',
+            permission: 'everyone',
             aliases: ['摸鱼'],
             description: '摸鱼日历：离周末和节假日还有几天',
             run: (ctx) => ctx.edit(moyu()),

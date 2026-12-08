@@ -5,6 +5,17 @@ import path from 'node:path';
 import { formatDuration } from '../message.mjs';
 
 const P = (ctx) => ctx.config.prefixes[0];
+const RANK = { everyone: 0, sudo: 1, owner: 2 };
+const canUse = (ctx, cmd) => RANK[ctx.level] >= RANK[ctx.app.permissionFor(cmd)];
+
+/** Distinct commands currently open to everyone. */
+function publicCommands(app) {
+    const seen = new Set();
+    for (const { cmd, plugin } of app.plugins.commands.values()) {
+        if (app.plugins.isEnabled(plugin.name) && app.permissionFor(cmd) === 'everyone') seen.add(cmd.name);
+    }
+    return [...seen];
+}
 
 function helpAll(ctx) {
     const { plugins } = ctx.app;
@@ -12,7 +23,7 @@ function helpAll(ctx) {
     for (const plugin of plugins.plugins.values()) {
         if (!plugins.isEnabled(plugin.name) || plugin.commands.length === 0) continue;
         const names = plugin.commands
-            .filter((c) => !c.hidden)
+            .filter((c) => !c.hidden && canUse(ctx, c))
             .map((c) => c.name)
             .join(' ');
         if (names) lines.push(`【${plugin.name}】${names}`);
@@ -23,12 +34,12 @@ function helpAll(ctx) {
 
 function helpOne(ctx, name) {
     const found = ctx.app.plugins.find(name);
-    if (!found) return `没有命令 ${name}`;
+    if (!found || !canUse(ctx, found.cmd)) return `没有命令 ${name}`;
     const { cmd, plugin } = found;
     const lines = [`${P(ctx)}${cmd.name} ${cmd.usage}`.trim()];
     if (cmd.description) lines.push(cmd.description);
     if (cmd.aliases.length) lines.push(`别名: ${cmd.aliases.join(' ')}`);
-    lines.push(`插件: ${plugin.name} · 权限: ${cmd.permission}${cmd.scope !== 'any' ? ` · 仅${cmd.scope === 'group' ? '群聊' : '私聊'}` : ''}`);
+    lines.push(`插件: ${plugin.name} · 权限: ${ctx.app.permissionFor(cmd)}${cmd.scope !== 'any' ? ` · 仅${cmd.scope === 'group' ? '群聊' : '私聊'}` : ''}`);
     return lines.join('\n');
 }
 
@@ -68,12 +79,13 @@ export default {
             name: 'help',
             aliases: ['h', '帮助'],
             usage: '[命令]',
-            description: '列出命令或查看某个命令的用法',
-            permission: 'sudo',
+            description: '列出命令或查看某个命令的用法（群友只看得到对他公开的命令）',
+            permission: 'everyone',
             run: (ctx) => ctx.edit(ctx.args[0] ? helpOne(ctx, ctx.args[0]) : helpAll(ctx), { ttl: 120 }),
         },
         {
             name: 'ping',
+            permission: 'everyone',
             description: '测一次到 SnowLuma 的往返延迟',
             run: async (ctx) => {
                 const t = performance.now();
@@ -241,11 +253,39 @@ export default {
         },
         {
             name: 'public',
-            usage: '[on | off | status | list] [-g]',
-            description: '允许本会话（-g 所有会话）的普通群友使用标为 everyone 的命令（如 1a2b、vote、roulette）',
+            usage: '[on | off | status | list] [-g]  |  cmd [add|del <命令>...]',
+            description:
+                '允许本会话（-g 所有会话）的群友用公开命令（同一人同一命令 3 秒一次）。cmd add/del 增减哪些命令对群友公开',
             permission: 'owner',
             run: (ctx) => {
                 const store = ctx.app.coreStore;
+                if (ctx.args[0] === 'cmd') {
+                    const op = ctx.args[1];
+                    if (op === 'add' || op === 'del' || op === 'rm') {
+                        const open = new Set(store.get('publicCommands', []));
+                        const closed = new Set(store.get('closedCommands', []));
+                        const done = [];
+                        for (const name of ctx.args.slice(2)) {
+                            const found = ctx.app.plugins.find(name);
+                            if (!found) continue;
+                            const { cmd } = found;
+                            if (cmd.permission === 'owner') continue; // never public
+                            if (op === 'add') {
+                                closed.delete(cmd.name);
+                                if (cmd.permission !== 'everyone') open.add(cmd.name);
+                            } else {
+                                open.delete(cmd.name);
+                                if (cmd.permission === 'everyone') closed.add(cmd.name);
+                            }
+                            done.push(cmd.name);
+                        }
+                        if (!done.length) ctx.usage('写要公开/收回的命令名，owner 级命令不能公开');
+                        store.set('publicCommands', [...open]);
+                        store.set('closedCommands', [...closed]);
+                        return ctx.edit(`已${op === 'add' ? '公开' : '收回'}: ${done.join(' ')}`, { ttl: 20 });
+                    }
+                    return ctx.edit(`对群友公开的命令:\n${publicCommands(ctx.app).join(' ')}`, { ttl: 60 });
+                }
                 const list = new Set(store.get('publicChats', []));
                 const key = ctx.args.includes('-g') ? '*' : ctx.chatKey;
                 const sub = ctx.args.find((a) => a !== '-g') ?? 'status';
@@ -254,9 +294,7 @@ export default {
                 else if (sub === 'list') return ctx.edit(list.size ? [...list].join('\n') : '没有公开的会话', { ttl: 30 });
                 else return ctx.edit(`本会话公开命令: ${ctx.app.isPublic(ctx.chatKey) ? '开' : '关'}`, { ttl: 15 });
                 store.set('publicChats', [...list]);
-                const names = [...ctx.app.plugins.commands.values()]
-                    .filter((x, i, a) => x.cmd.permission === 'everyone' && a.findIndex((y) => y.cmd === x.cmd) === i)
-                    .map((x) => x.cmd.name);
+                const names = publicCommands(ctx.app);
                 return ctx.edit(
                     `${key === '*' ? '所有会话' : '本会话'}公开命令已${sub === 'on' ? '开启' : '关闭'}${sub === 'on' ? `: ${names.join(' ')}` : ''}`,
                     { ttl: 20 },

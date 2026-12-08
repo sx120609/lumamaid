@@ -45,6 +45,7 @@ export default definePlugin({
         },
         {
             name: '1a2b',
+            cooldown: 0, // guesses come quickly
             aliases: ['guess'],
             usage: '[四位数 | stop]',
             description: '1A2B 猜数字：A=数字和位置都对，B=数字对位置错',
@@ -76,6 +77,7 @@ export default definePlugin({
         },
         {
             name: 'rank',
+            permission: 'everyone',
             aliases: ['topcloud', '排行'],
             usage: '[today | all]',
             description: '本群发言排行（从插件启用后开始统计）',

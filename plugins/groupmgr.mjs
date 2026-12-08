@@ -1,6 +1,9 @@
 // 群事务: 群待办、群公告、群打卡（可每日自动）、群名/群备注、群信息、群荣誉、表情回应。
 // 待办和公告需要本账号是管理员或群主。
 import { definePlugin, preview } from '../src/api.mjs';
+import { FACE_NAMES, parseEmojis } from '../src/emoji.mjs';
+
+const EMOJI_POOL = [...new Set(Object.values(FACE_NAMES))];
 
 let signTimer = null;
 
@@ -234,6 +237,7 @@ export default definePlugin({
         },
         {
             name: 'honor',
+            permission: 'everyone',
             aliases: ['龙王', '群荣誉'],
             description: '群荣誉：龙王、群聊之火等',
             scope: 'group',
@@ -258,12 +262,14 @@ export default definePlugin({
         {
             name: 'react',
             aliases: ['回应', '贴'],
-            usage: '[表情ID...] [off]  (回复一条消息，默认 👍=76)',
-            description: '给消息贴表情回应，可一次贴多个，如 ,react 76 66 63',
+            usage: '[表情...] [off]  (回复一条消息；表情可从表情面板点、打 👍、写 赞/doge，默认点赞)',
+            description: '给消息贴表情回应，可一次贴多个，如 ,react 👍 ❤ 吃瓜',
             run: async (ctx) => {
                 if (ctx.repliedId == null) ctx.usage('请回复一条消息');
                 const off = ctx.args.includes('off');
-                const ids = ctx.args.filter((a) => /^\d+$/.test(a));
+                const ids = parseEmojis(ctx.segments, ctx.args).map((id) =>
+                    id === 'random' ? EMOJI_POOL[Math.floor(Math.random() * EMOJI_POOL.length)] : id,
+                );
                 if (!ids.length) ids.push('76');
                 for (const id of ids.slice(0, 10)) {
                     await act('表情回应', () => ctx.call('set_msg_emoji_like', { message_id: ctx.repliedId, emoji_id: id, set: !off }));

@@ -406,6 +406,57 @@ test('autoreact: follow someone, react to them in every group, then unfollow', a
     app.stop();
 });
 
+test('public chats: members get safe commands with a cooldown; owner can open/close more', async () => {
+    const { app, bot } = await makeApp();
+    const say = async (text) => {
+        bot.calls = [];
+        await app.handle(groupMsg(STRANGER, text));
+        return bot.of('send_group_msg')[0]?.params.message;
+    };
+    assert.equal(await say(',calc 2*3'), undefined, 'closed chat stays silent');
+    await app.handle(groupMsg(SELF, ',public on'));
+    const out = await say(',calc 2*3');
+    assert.ok(out.some((s) => s.type === 'text' && s.data.text.includes('= 6')));
+    assert.equal(await say(',calc 1+1'), undefined, 'same command again within 3 s is ignored');
+    assert.equal(await say(',rev hello'), undefined, 'text-echo commands are not public');
+
+    const help = (await say(',help')).map((s) => s.data.text ?? '').join('');
+    assert.match(help, /calc/);
+    assert.doesNotMatch(help, /\bban\b|\bre\b|\brev\b/);
+
+    await app.handle(groupMsg(SELF, ',public cmd add rev'));
+    assert.ok(await say(',rev abc'));
+    await app.handle(groupMsg(SELF, ',public cmd del calc rev'));
+    app.publicLast.clear();
+    assert.equal(await say(',calc 1+1'), undefined);
+    assert.equal(await say(',rev abc'), undefined);
+    await app.handle(groupMsg(SELF, ',public cmd add sh restart'));
+    assert.equal(app.permissionFor(app.plugins.find('restart').cmd), 'owner', 'owner commands never open');
+    app.stop();
+});
+
+test('emoji: faces from the QQ panel, emoji characters and names all become reaction ids', async () => {
+    const { parseEmojis, emojiLabel } = await import('../src/emoji.mjs');
+    assert.deepEqual(parseEmojis([{ type: 'face', data: { id: '179' } }], ['👍❤️', '赞', 'DOGE', '66', 'random', 'xyz']), [
+        '179', '128077', '10084', '76', '179', '66', 'random',
+    ]);
+    assert.equal(emojiLabel('128077'), '👍');
+    assert.equal(emojiLabel('76'), '[赞]');
+
+    const { app, bot } = await makeApp();
+    await app.handle(groupMsg(SELF, [
+        { type: 'text', data: { text: `,tt add ${STRANGER} ` } },
+        { type: 'face', data: { id: '271' } },
+        { type: 'text', data: { text: ' 🔥' } },
+    ]));
+    assert.deepEqual(app.storeFor('autoreact').get('rules')[STRANGER].emojis, ['271', '128293']);
+    bot.messages.set(77, { message_id: 77, sender: { user_id: STRANGER }, message: [] });
+    bot.calls = [];
+    await app.handle(groupMsg(SELF, [{ type: 'reply', data: { id: '77' } }, { type: 'text', data: { text: ',react 吃瓜 😂' } }]));
+    assert.deepEqual(bot.of('set_msg_emoji_like').map((c) => c.params.emoji_id), ['271', '128514']);
+    app.stop();
+});
+
 test('fun and tools commands produce output', async () => {
     const { app, bot } = await makeApp();
     for (const cmd of [',calc 1+1', ',flip hello', ',dice 2d6', ',base64 hi', ',morse sos', ',bin 0xff', ',cowsay hi', ',help', ',help ban']) {

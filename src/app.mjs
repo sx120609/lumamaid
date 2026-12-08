@@ -6,8 +6,12 @@ import { plainText, splitArgs, toSegments } from './message.mjs';
 import { PluginManager } from './plugins.mjs';
 import { JsonStore } from './store.mjs';
 
-const RANK = { everyone: 0, sudo: 1, owner: 2 };
+export const RANK = { everyone: 0, sudo: 1, owner: 2 };
 const ECHO_WINDOW_MS = 15_000;
+// Group members using public commands: each person may run the same command once per this many
+// seconds, so nobody can make the account spam a chat. A command can set its own `cooldown`
+// (seconds, 0 = none), e.g. games where people answer quickly.
+const PUBLIC_COOLDOWN_S = 3;
 
 export class LumaMaid {
     constructor({ root, config, bot, log = console }) {
@@ -26,6 +30,7 @@ export class LumaMaid {
         this.recentIds = new Map(); // message_id -> expiry, for outputs we sent
         this.recentTexts = []; // { key, text, expires }
         this.stats = { commands: 0, errors: 0 };
+        this.publicLast = new Map(); // `${chat}:${user}` -> last public command time
     }
 
     storeFor(name) {
@@ -62,6 +67,17 @@ export class LumaMaid {
 
     sudoers() {
         return new Set([...this.config.sudo, ...this.coreStore.get('sudo', [])].map(Number));
+    }
+
+    /**
+     * Effective permission of a command: the owner can open more commands to everyone
+     * (,public cmd add) or close default-public ones (,public cmd del).
+     */
+    permissionFor(cmd) {
+        if (cmd.permission === 'owner') return 'owner';
+        if (this.coreStore.get('publicCommands', []).includes(cmd.name)) return 'everyone';
+        if (this.coreStore.get('closedCommands', []).includes(cmd.name)) return 'sudo';
+        return cmd.permission;
     }
 
     isPublic(chatKey) {
@@ -159,16 +175,22 @@ export class LumaMaid {
         const level = this.permissionOf(event);
         const ctx = new Context(this, event, { ...parsed, command: cmd, plugin, level });
 
-        if (RANK[level] < RANK[cmd.permission]) {
+        const required = this.permissionFor(cmd);
+        if (RANK[level] < RANK[required]) {
             if (level !== 'everyone') {
-                await ctx.reply(`⛔ ${parsed.name} 需要 ${cmd.permission} 权限`).catch(() => {});
+                await ctx.reply(`⛔ ${parsed.name} 需要 ${required} 权限`).catch(() => {});
             }
             return;
         }
         // On a personal account, "everyone" commands only answer strangers in chats the owner
         // opened with ,public on — otherwise any group member could make the account talk.
-        if (level === 'everyone' && !this.isPublic(ctx.chatKey)) {
-            return;
+        if (level === 'everyone') {
+            if (!this.isPublic(ctx.chatKey)) return;
+            const key = `${ctx.chatKey}:${ctx.userId}:${cmd.name}`;
+            const now = Date.now();
+            if (now - (this.publicLast.get(key) ?? 0) < (cmd.cooldown ?? PUBLIC_COOLDOWN_S) * 1000) return;
+            this.publicLast.set(key, now);
+            if (this.publicLast.size > 5000) this.publicLast.clear();
         }
         const where = ctx.isGroup ? `群 ${ctx.groupId}` : `私聊 ${ctx.peerId}`;
         this.log.info(`[cmd] ${ctx.userId}(${level}) @ ${where}: ${parsed.prefix}${parsed.name} ${parsed.rest}`);
