@@ -18,6 +18,47 @@ async function googleTranslate(text, to) {
     return data[0].map((p) => p[0]).join('');
 }
 
+// The 60s API rate-limits many IPs, but its bot also commits each day's
+// news to a public GitHub repo around 08:00 Beijing time. Read that first
+// (today, then yesterday before it lands), and the API only as a last resort.
+const NEWS_REPO = 'vikiboss/60s-static-host';
+let newsCache = null;
+
+function beijingDate(offsetDays = 0) {
+    return new Date(Date.now() + 8 * 3600_000 - offsetDays * 86400_000).toISOString().slice(0, 10);
+}
+
+async function news60s() {
+    // Today's issue doesn't change; yesterday's (stand-in before 08:00) is rechecked every 10 minutes.
+    if (newsCache && (newsCache.data.date === beijingDate() || Date.now() - newsCache.at < 10 * 60_000)) {
+        return newsCache.data;
+    }
+    const urls = [];
+    for (const day of [beijingDate(), beijingDate(1)]) {
+        urls.push(`https://cdn.jsdelivr.net/gh/${NEWS_REPO}@main/static/60s/${day}.json`);
+        urls.push(`https://raw.githubusercontent.com/${NEWS_REPO}/main/static/60s/${day}.json`);
+    }
+    for (const url of urls) {
+        try {
+            const data = await fetchJson(url, { timeoutMs: 8_000 });
+            if (Array.isArray(data?.news) && data.news.length) {
+                newsCache = { at: Date.now(), data };
+                return data;
+            }
+        } catch {
+            // try the next mirror / day
+        }
+    }
+    try {
+        const { data } = await fetchJson('https://60s.viki.moe/v2/60s');
+        newsCache = { at: Date.now(), data };
+        return data;
+    } catch (e) {
+        if (newsCache) return newsCache.data;
+        throw e;
+    }
+}
+
 export default definePlugin({
     name: 'web',
     description: '一言、天气、IP、翻译、OCR、AI 语音、新闻等联网命令',
@@ -143,10 +184,11 @@ export default definePlugin({
             name: 'news',
             permission: 'everyone',
             aliases: ['60s', '新闻'],
-            description: '每天 60 秒读懂世界（60s.viki.moe）',
+            description: '每天 60 秒读懂世界（60s 的 GitHub 静态存档，60s.viki.moe 兜底）',
             run: async (ctx) => {
-                const { data } = await fetchJson('https://60s.viki.moe/v2/60s');
-                const lines = [`📰 ${data.date ?? ''} 60 秒新闻`, ...(data.news ?? []).map((n, i) => `${i + 1}. ${n}`)];
+                const data = await news60s();
+                const stale = data.date && data.date !== beijingDate() ? '（今天的还没出，一般早上 8 点左右更新）' : '';
+                const lines = [`📰 ${data.date ?? ''} 60 秒新闻${stale}`, ...(data.news ?? []).map((n, i) => `${i + 1}. ${n}`)];
                 if (data.tip) lines.push(`\n💬 ${data.tip}`);
                 await ctx.edit(lines.join('\n'));
             },
