@@ -43,6 +43,8 @@
 
 `start.cmd` 会依次尝试环境变量 `LUMAMAID_NODE`、`..\SnowLuma\node.exe`（SnowLuma 自带的 Node）和 PATH 里的 `node`。
 
+不想要黑框：`wscript start-hidden.vbs [配置文件]` 在后台无窗口运行（日志照常写 `logs/`），用 `stop.cmd [配置文件]` 停止。开机自启就在「启动」文件夹（`shell:startup`）放一个指向 `wscript.exe "<目录>\start-hidden.vbs" config.json` 的快捷方式。
+
 ## 权限
 
 | 级别 | 是谁 | 能做什么 |
